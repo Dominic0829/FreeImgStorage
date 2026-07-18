@@ -11,6 +11,87 @@ import Footer from '@/components/Footer'
 import Link from "next/link";
 import LoadingOverlay from "@/components/LoadingOverlay";
 
+// ============================================================
+// i18n 對照表 (zh-TW / en)
+// 用法: const t = translations[lang]; t.key 或 t.key(參數)
+// 新增語系只需在此物件補一組 key，元件內不需要再改動
+// ============================================================
+const translations = {
+  "zh-TW": {
+    siteName: "圖床",
+    login: "登入",
+    logout: "登出",
+    manage: "管理",
+    uploadTitle: "圖片或影片上傳",
+    uploadHint: (total, ip) => `上傳檔案最大 5 MB；本站已託管 ${total} 張圖片；你目前的 IP 是：${ip}`,
+    uploadApi: "上傳接口：",
+    optTg: "TG（會失效）",
+    optTgChannel: "TG_Channel",
+    optR2: "R2",
+    opt58img: "58img",
+    dragHint: "拖曳檔案到這裡，或直接貼上螢幕截圖上傳",
+    chooseImages: "選擇圖片",
+    selectedCount: (count, size) => `已選擇 ${count} 張，共 ${size} MB`,
+    clear: "清除",
+    upload: "上傳",
+    tabPreview: "Preview",
+    tabHtml: "HTML",
+    tabMarkdown: "Markdown",
+    tabBbcode: "BBCode",
+    tabLinks: "Links",
+    unsupportedType: "不支援的檔案類型",
+    unknownType: "未知類型",
+    toastNoFile: "請選擇要上傳的檔案",
+    toastUploadSuccess: (count) => `已成功上傳 ${count} 張圖片`,
+    toastCopySuccess: "連結複製成功",
+    toastCopyFail: "連結複製失敗",
+    errBadRequest: (msg) => `請求無效：${msg}`,
+    errForbidden: (msg) => `無權限存取資源：${msg}`,
+    errNotFound: (msg) => `找不到資源：${msg}`,
+    errServer: (msg) => `伺服器錯誤：${msg}`,
+    errUnauthorized: (msg) => `未授權：${msg}`,
+    errDefault: (name, msg) => `上傳 ${name} 時發生錯誤：${msg}`,
+    errUnknown: (name) => `上傳 ${name} 時發生未知錯誤`,
+    langToggle: "EN",
+  },
+  en: {
+    siteName: "ImgHost",
+    login: "Log In",
+    logout: "Log Out",
+    manage: "Manage",
+    uploadTitle: "Upload Images or Videos",
+    uploadHint: (total, ip) => `Max file size 5 MB. This site hosts ${total} images. Your IP: ${ip}`,
+    uploadApi: "Upload API:",
+    optTg: "TG (may expire)",
+    optTgChannel: "TG_Channel",
+    optR2: "R2",
+    opt58img: "58img",
+    dragHint: "Drag files here, or paste a screenshot to upload",
+    chooseImages: "Choose Images",
+    selectedCount: (count, size) => `${count} selected, ${size} MB total`,
+    clear: "Clear",
+    upload: "Upload",
+    tabPreview: "Preview",
+    tabHtml: "HTML",
+    tabMarkdown: "Markdown",
+    tabBbcode: "BBCode",
+    tabLinks: "Links",
+    unsupportedType: "Unsupported file type",
+    unknownType: "Unknown type",
+    toastNoFile: "Please select a file to upload",
+    toastUploadSuccess: (count) => `Successfully uploaded ${count} image(s)`,
+    toastCopySuccess: "Link copied",
+    toastCopyFail: "Copy failed",
+    errBadRequest: (msg) => `Bad request: ${msg}`,
+    errForbidden: (msg) => `Forbidden: ${msg}`,
+    errNotFound: (msg) => `Not found: ${msg}`,
+    errServer: (msg) => `Server error: ${msg}`,
+    errUnauthorized: (msg) => `Unauthorized: ${msg}`,
+    errDefault: (name, msg) => `Error uploading ${name}: ${msg}`,
+    errUnknown: (name) => `Unknown error uploading ${name}`,
+    langToggle: "中",
+  },
+};
 
 const LoginButton = ({ onClick, href, children }) => (
   <button
@@ -26,25 +107,24 @@ export default function Home() {
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [uploadedImages, setUploadedImages] = useState([]);
   const [uploadedFilesNum, setUploadedFilesNum] = useState(0);
-  const [selectedImage, setSelectedImage] = useState(null); // 添加状态用于跟踪选中的放大图片
+  const [selectedImage, setSelectedImage] = useState(null); // 追蹤放大檢視的圖片
   const [activeTab, setActiveTab] = useState('preview');
   const [uploading, setUploading] = useState(false);
   const [IP, setIP] = useState('');
   const [Total, setTotal] = useState('?');
-  const [selectedOption, setSelectedOption] = useState('tgchannel'); // 初始选择第一个选项
-  const [isAuthapi, setisAuthapi] = useState(false); // 初始选择第一个选项
-  const [Loginuser, setLoginuser] = useState(''); // 初始选择第一个选项
+  // 預設上傳接口改為 R2（原本是 tgchannel）
+  const [selectedOption, setSelectedOption] = useState('r2');
+  const [isAuthapi, setisAuthapi] = useState(false);
+  const [Loginuser, setLoginuser] = useState('');
   const [boxType, setBoxtype] = useState("img");
+  // 語系狀態：預設繁體中文，可切換 en。之後可改用 localStorage 記住使用者選擇
+  const [lang, setLang] = useState('zh-TW');
+  const t = translations[lang];
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
 
   const parentRef = useRef(null);
-
-
-
-
-
 
   let headers = {
 
@@ -74,7 +154,7 @@ export default function Home() {
 
 
     } catch (error) {
-      console.error('请求出错:', error);
+      console.error('IP request failed:', error);
     }
   };
   const isAuth = async () => {
@@ -101,7 +181,7 @@ export default function Home() {
 
 
     } catch (error) {
-      console.error('请求出错:', error);
+      console.error('Auth check failed:', error);
     }
   };
 
@@ -121,7 +201,7 @@ export default function Home() {
 
 
     } catch (error) {
-      console.error('请求出错:', error);
+      console.error('Total count request failed:', error);
     }
   }
 
@@ -129,7 +209,7 @@ export default function Home() {
     const newFiles = event.target.files;
     const filteredFiles = Array.from(newFiles).filter(file =>
       !selectedFiles.find(selFile => selFile.name === file.name));
-    // 过滤掉已经在 uploadedImages 数组中存在的文件
+    // 過濾掉已存在於 uploadedImages 的檔案
     const uniqueFiles = filteredFiles.filter(file =>
       !uploadedImages.find(upImg => upImg.name === file.name)
     );
@@ -145,7 +225,7 @@ export default function Home() {
 
   const getTotalSizeInMB = (files) => {
     const totalSizeInBytes = Array.from(files).reduce((acc, file) => acc + file.size, 0);
-    return (totalSizeInBytes / (1024 * 1024)).toFixed(2); // 转换为MB并保留两位小数
+    return (totalSizeInBytes / (1024 * 1024)).toFixed(2); // 轉換為 MB，保留兩位小數
   };
 
 
@@ -156,7 +236,7 @@ export default function Home() {
     const filesToUpload = file ? [file] : selectedFiles;
 
     if (filesToUpload.length === 0) {
-      toast.error('请选择要上传的文件');
+      toast.error(t.toastNoFile);
       setUploading(false);
       return;
     }
@@ -175,7 +255,6 @@ export default function Home() {
             ? `/api/enableauthapi/${selectedOption}`
             : `/api/${selectedOption}`;
 
-          // const response = await fetch("https://img.131213.xyz/api/tencent", {
           const response = await fetch(targetUrl, {
             method: 'POST',
             body: formData,
@@ -184,64 +263,57 @@ export default function Home() {
 
           if (response.ok) {
             const result = await response.json();
-            // console.log(result);
 
             file.url = result.url;
 
-            // 更新 uploadedImages 和 selectedFiles
             setUploadedImages((prevImages) => [...prevImages, file]);
             setSelectedFiles((prevFiles) => prevFiles.filter(f => f !== file));
             successCount++;
           } else {
-            // 尝试从响应中提取错误信息
+            // 嘗試從回應中取出錯誤訊息，取不到就用預設文字
             let errorMsg;
             try {
               const errorData = await response.json();
-              errorMsg = errorData.message || `上传 ${file.name} 图片时出错`;
+              errorMsg = errorData.message || t.errDefault(file.name, '');
             } catch (jsonError) {
-              // 如果解析 JSON 失败，使用默认错误信息
-              errorMsg = `上传 ${file.name} 图片时发生未知错误`;
+              errorMsg = t.errUnknown(file.name);
             }
 
-            // 细化状态码处理
             switch (response.status) {
               case 400:
-                toast.error(`请求无效: ${errorMsg}`);
+                toast.error(t.errBadRequest(errorMsg));
                 break;
               case 403:
-                toast.error(`无权限访问资源: ${errorMsg}`);
+                toast.error(t.errForbidden(errorMsg));
                 break;
               case 404:
-                toast.error(`资源未找到: ${errorMsg}`);
+                toast.error(t.errNotFound(errorMsg));
                 break;
               case 500:
-                toast.error(`服务器错误: ${errorMsg}`);
+                toast.error(t.errServer(errorMsg));
                 break;
               case 401:
-                toast.error(`未授权: ${errorMsg}`);
+                toast.error(t.errUnauthorized(errorMsg));
                 break;
               default:
-                toast.error(`上传 ${file.name} 图片时出错: ${errorMsg}`);
+                toast.error(t.errDefault(file.name, errorMsg));
             }
           }
         } catch (error) {
-          toast.error(`上传 ${file.name} 图片时出错`);
+          toast.error(t.errDefault(file.name, error?.message ?? ''));
         }
       }
 
       setUploadedFilesNum(uploadedFilesNum + successCount);
-      toast.success(`已成功上传 ${successCount} 张图片`);
+      toast.success(t.toastUploadSuccess(successCount));
 
     } catch (error) {
-      console.error('上传过程中出现错误:', error);
-      toast.error('上传错误');
+      console.error('Upload failed:', error);
+      toast.error(t.errDefault('', error?.message ?? ''));
     } finally {
       setUploading(false);
     }
   };
-
-
-
 
 
   const handlePaste = (event) => {
@@ -252,7 +324,7 @@ export default function Home() {
       if (item.kind === 'file' && item.type.includes('image')) {
         const file = item.getAsFile();
         setSelectedFiles([...selectedFiles, file]);
-        break; // 只处理第一个文件
+        break; // 只處理第一個檔案
       }
     }
   };
@@ -271,13 +343,13 @@ export default function Home() {
     event.preventDefault();
   };
 
-  // 根据图片数量动态计算容器高度
+  // 依圖片數量動態計算容器高度
   const calculateMinHeight = () => {
     const rows = Math.ceil(selectedFiles.length / 4);
     return `${rows * 100}px`;
   };
 
-  // 处理点击图片放大
+  // 點擊圖片放大檢視
   const handleImageClick = (index) => {
 
     if (selectedFiles[index].type.startsWith('image/')) {
@@ -303,10 +375,9 @@ export default function Home() {
   const handleCopy = async (text) => {
     try {
       await navigator.clipboard.writeText(text);
-      // alert('已成功复制到剪贴板');
-      toast.success(`链接复制成功`);
+      toast.success(t.toastCopySuccess);
     } catch (err) {
-      toast.error("链接复制失败")
+      toast.error(t.toastCopyFail)
     }
   };
 
@@ -315,10 +386,10 @@ export default function Home() {
     const values = Array.from(codeElements).map(code => code.textContent);
     try {
       await navigator.clipboard.writeText(values.join("\n"));
-      toast.success(`链接复制成功`);
+      toast.success(t.toastCopySuccess);
 
     } catch (error) {
-      toast.error(`链接复制失败\n${error}`)
+      toast.error(t.toastCopyFail)
     }
   }
 
@@ -355,7 +426,6 @@ export default function Home() {
       );
 
     } else {
-      // 其他文件类型
       return (
         <img
           key={`image-${index}`}
@@ -447,7 +517,7 @@ export default function Home() {
   };
 
   const handleSelectChange = (e) => {
-    setSelectedOption(e.target.value); // 更新选择框的值
+    setSelectedOption(e.target.value);
   };
 
 
@@ -459,23 +529,23 @@ export default function Home() {
     if (!isAuthapi) {
       return (
         <Link href="/login">
-          <LoginButton>登录</LoginButton>
+          <LoginButton>{t.login}</LoginButton>
         </Link>
       );
     }
     switch (Loginuser) {
       case 'user':
-        return <LoginButton onClick={handleSignOut}>登出</LoginButton>;
+        return <LoginButton onClick={handleSignOut}>{t.logout}</LoginButton>;
       case 'admin':
         return (
           <Link href="/admin">
-            <LoginButton>管理</LoginButton>
+            <LoginButton>{t.manage}</LoginButton>
           </Link>
         );
       default:
         return (
           <Link href="/login">
-            <LoginButton>登录</LoginButton>
+            <LoginButton>{t.login}</LoginButton>
           </Link>
         );
     }
@@ -485,31 +555,36 @@ export default function Home() {
   return (
     <main className=" overflow-auto h-full flex w-full min-h-screen flex-col items-center justify-between">
       <header className="fixed top-0 h-[50px] left-0 w-full border-b bg-white flex z-50 justify-center items-center">
-        <nav className="flex justify-between items-center w-full max-w-4xl px-4">图床</nav>
+        <nav className="flex justify-between items-center w-full max-w-4xl px-4">{t.siteName}</nav>
+        {/* 語系切換按鈕：zh-TW <-> en */}
+        <button
+          onClick={() => setLang(lang === 'zh-TW' ? 'en' : 'zh-TW')}
+          className="px-3 py-1 mx-2 border border-gray-300 rounded text-sm text-gray-700 hover:bg-gray-100"
+        >
+          {t.langToggle}
+        </button>
         {renderButton()}
       </header>
       <div className="mt-[60px] w-9/10 sm:w-9/10 md:w-9/10 lg:w-9/10 xl:w-3/5 2xl:w-2/3">
 
         <div className="flex flex-row">
           <div className="flex flex-col">
-            <div className="text-gray-800 text-lg">图片或视频上传
+            <div className="text-gray-800 text-lg">{t.uploadTitle}
             </div>
             <div className="mb-4 text-sm text-gray-500">
-              上传文件最大 5 MB;本站已托管 <span className="text-cyan-600">{Total}</span> 张图片; 你访问本站的IP是：<span className="text-cyan-600">{IP}</span>
+              {t.uploadHint(Total, IP)}
             </div>
           </div>
           <div className="flex  flex-col sm:flex-col   md:w-auto lg:flex-row xl:flex-row  2xl:flex-row  mx-auto items-center  ">
-            <span className=" text-lg sm:text-sm   md:text-sm lg:text-xl xl:text-xl  2xl:text-xl">上传接口：</span>
+            <span className=" text-lg sm:text-sm   md:text-sm lg:text-xl xl:text-xl  2xl:text-xl">{t.uploadApi}</span>
             <select
-              value={selectedOption} // 将选择框的值绑定到状态中的 selectedOption
-              onChange={handleSelectChange} // 当选择框的值发生变化时触发 handleSelectChange 函数
+              value={selectedOption}
+              onChange={handleSelectChange}
               className="text-lg p-2 border  rounded text-center w-auto sm:w-auto md:w-auto lg:w-auto xl:w-auto  2xl:w-36">
-              <option value="tg" >TG(会失效)</option>
-              <option value="tgchannel">TG_Channel</option>
-              <option value="r2">R2</option>
-              {/* <option value="vviptuangou">vviptuangou</option> */}
-              <option value="58img">58img</option>
-              {/* <option value="tencent">tencent</option> */}
+              <option value="tg" >{t.optTg}</option>
+              <option value="tgchannel">{t.optTgChannel}</option>
+              <option value="r2">{t.optR2}</option>
+              <option value="58img">{t.opt58img}</option>
 
             </select>
           </div>
@@ -521,7 +596,7 @@ export default function Home() {
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onPaste={handlePaste}
-          style={{ minHeight: calculateMinHeight() }} // 动态设置最小高度
+          style={{ minHeight: calculateMinHeight() }}
         >
           <div className="flex flex-wrap gap-3 min-h-[240px]">
             <LoadingOverlay loading={uploading} />
@@ -578,7 +653,7 @@ export default function Home() {
 
                 <div className="text-gray-500">
 
-                  拖拽文件到这里或将屏幕截图复制并粘贴到此处上传
+                  {t.dragHint}
                 </div>
               </div>
             )}
@@ -592,7 +667,7 @@ export default function Home() {
               className="w-full h-10 bg-blue-500 cursor-pointer flex items-center justify-center text-white"
             >
               <FontAwesomeIcon icon={faImages} style={{ width: '20px', height: '20px' }} className="mr-2" />
-              选择图片
+              {t.chooseImages}
             </label>
             <input
               id="file-upload"
@@ -604,7 +679,7 @@ export default function Home() {
           </div>
           <div className="md:col-span-5 col-span-8">
             <div className="w-full h-10 bg-slate-200 leading-10 px-4 text-center md:text-left">
-              已选择 {selectedFiles.length} 张，共 {getTotalSizeInMB(selectedFiles)} M
+              {t.selectedCount(selectedFiles.length, getTotalSizeInMB(selectedFiles))}
             </div>
           </div>
           <div className="md:col-span-1 col-span-3">
@@ -613,18 +688,17 @@ export default function Home() {
               onClick={handleClear}
             >
               <FontAwesomeIcon icon={faTrashAlt} style={{ width: '20px', height: '20px' }} className="mr-2" />
-              清除
+              {t.clear}
             </div>
           </div>
           <div className="md:col-span-1 col-span-5">
             <div
               className={`w-full bg-green-500 cursor-pointer h-10 flex items-center justify-center text-white ${uploading ? 'pointer-events-none opacity-50' : ''}`}
-              // className={`bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center cursor-pointer mx-2 ${uploading ? 'pointer-events-none opacity-50' : ''}`}
 
               onClick={() => handleUpload()}
             >
               <FontAwesomeIcon icon={faUpload} style={{ width: '20px', height: '20px' }} className="mr-2" />
-              上传
+              {t.upload}
             </div>
           </div>
         </div>
@@ -639,27 +713,27 @@ export default function Home() {
                 <button
                   onClick={() => setActiveTab('preview')}
                   className={`px-4 py-2 ${activeTab === 'preview' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'}`}>
-                  Preview
+                  {t.tabPreview}
                 </button>
                 <button
                   onClick={() => setActiveTab('htmlLinks')}
                   className={`px-4 py-2 ${activeTab === 'htmlLinks' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'}`}>
-                  HTML
+                  {t.tabHtml}
                 </button>
                 <button
                   onClick={() => setActiveTab('markdownLinks')}
                   className={`px-4 py-2 ${activeTab === 'markdownLinks' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'}`}>
-                  Markdown
+                  {t.tabMarkdown}
                 </button>
                 <button
                   onClick={() => setActiveTab('bbcodeLinks')}
                   className={`px-4 py-2 ${activeTab === 'bbcodeLinks' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'}`}>
-                  BBCode
+                  {t.tabBbcode}
                 </button>
                 <button
                   onClick={() => setActiveTab('viewLinks')}
                   className={`px-4 py-2 ${activeTab === 'viewLinks' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'}`}>
-                  Links
+                  {t.tabLinks}
                 </button>
               </div>
               {renderTabContent()}
@@ -696,13 +770,11 @@ export default function Home() {
                 controls
               />
             ) : boxType === "other" ? (
-              // 这里可以渲染你想要的其他内容或组件
               <div className="p-4 bg-white text-black rounded">
-                <p>Unsupported file type</p>
+                <p>{t.unsupportedType}</p>
               </div>
             ) : (
-              // 你可以选择一个默认的内容或者返回 null
-              <div>未知类型</div>
+              <div>{t.unknownType}</div>
             )}
           </div>
 

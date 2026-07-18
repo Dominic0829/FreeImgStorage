@@ -18,7 +18,7 @@ import LoadingOverlay from "@/components/LoadingOverlay";
 // ============================================================
 const translations = {
   "zh-TW": {
-    siteName: "圖床",
+    siteName: "Dominic Image Host - Temp",
     login: "登入",
     logout: "登出",
     manage: "管理",
@@ -55,7 +55,7 @@ const translations = {
     langToggle: "EN",
   },
   en: {
-    siteName: "ImgHost",
+    siteName: "Dominic Image Host - Temp",
     login: "Log In",
     logout: "Log Out",
     manage: "Manage",

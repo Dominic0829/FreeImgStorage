@@ -118,7 +118,7 @@ export default function Home() {
   const [Loginuser, setLoginuser] = useState('');
   const [boxType, setBoxtype] = useState("img");
   // 語系狀態：預設繁體中文，可切換 en。之後可改用 localStorage 記住使用者選擇
-  const [lang, setLang] = useState('zh-TW');
+  const [lang, setLang] = useState('en'); // useState('zh-TW');
   const t = translations[lang];
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';

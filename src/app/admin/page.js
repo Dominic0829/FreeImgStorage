@@ -4,20 +4,15 @@ import Table from "@/components/Table"
 import { useState, useEffect, useCallback } from 'react';
 import { ToastContainer, toast } from "react-toastify";
 import Link from 'next/link'
-// import { toast } from "react-toastify";
-
-
-
 
 export default function Admin() {
   const [listData, setListData] = useState([])
   const [currentPage, setCurrentPage] = useState(1);
-  const [searchTotal, setSearchTotal] = useState(0); // 初始化为0，因为初始时还没有搜索结果
+  const [searchTotal, setSearchTotal] = useState(0);
   const [inputPage, setInputPage] = useState(1);
-  const [view, setView] = useState('list'); // 'list' 或 'log'，默认为 'list'
+  const [view, setView] = useState('list'); // 'list' or 'log'
   const [searchQuery, setSearchQuery] = useState('');
-
-
+  const [role, setRole] = useState(''); // current user's role, used to hide the delete button for non-admin
 
   const getListdata = useCallback(async (page) => {
     try {
@@ -29,7 +24,7 @@ export default function Admin() {
         },
         body: JSON.stringify({
           page: (page - 1),
-          query: searchQuery, // 传递搜索查询
+          query: searchQuery,
         })
       })
       const res_data = await res.json()
@@ -40,58 +35,68 @@ export default function Admin() {
         const totalPages = Math.ceil(res_data.total / 10);
         setSearchTotal(totalPages);
       }
-
     } catch (error) {
       toast.error(error.message)
     }
-
   })
 
+  // fetch current role once, so Table knows whether to show the delete button
+  const getRole = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/enableauthapi/isauth`, {
+        method: "GET",
+        headers: { 'Content-Type': 'application/json' }
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setRole(data.role)
+      }
+    } catch (error) {
+      toast.error(error.message)
+    }
+  })
+
+  useEffect(() => {
+    getRole()
+  }, []);
 
   useEffect(() => {
     getListdata(currentPage)
   }, [currentPage, view]);
 
-  // 分页控制按钮
   const handleNextPage = () => {
     const nextPage = currentPage + 1;
-    if (nextPage > searchTotal) { // 检查下一页是否在总页数范围内
-      toast.error('当前已为最后一页！')
+    if (nextPage > searchTotal) {
+      toast.error('This is already the last page!')
     }
-    if (nextPage <= searchTotal) { // 检查下一页是否在总页数范围内
+    if (nextPage <= searchTotal) {
       setCurrentPage(nextPage);
       setInputPage(nextPage)
     }
-
   };
 
   const handlePrevPage = () => {
     const prevPage = currentPage - 1;
-    if (prevPage >= 1) { // 检查上一页是否在总页数范围内
+    if (prevPage >= 1) {
       setCurrentPage(prevPage);
       setInputPage(prevPage)
-      // searchVideo(prevPage);
     }
-
   };
-
 
   const handleJumpPage = () => {
     const page = parseInt(inputPage, 10);
     if (!isNaN(page) && page >= 1 && page <= searchTotal) {
       setCurrentPage(page);
     } else {
-      toast.error('请输入有效的页码！');
+      toast.error('Please enter a valid page number!');
     }
-    // setInputPage(""); // 清空输入框
   };
 
   const handleViewToggle = () => {
     setView(view === 'list' ? 'log' : 'list');
-    setCurrentPage(1); // 切换视图时重置到第一页
+    setCurrentPage(1);
     setInputPage(1);
   };
-
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -107,7 +112,7 @@ export default function Admin() {
           <div className="flex justify-between items-center w-full max-w-4xl px-4">
             <button className='text-white px-4 py-2  transition ease-in-out delay-150 bg-blue-500 hover:scale-110 hover:bg-indigo-500 duration-300  rounded '
               onClick={handleViewToggle}>
-              切换到 {view === 'list' ? '日志页' : '数据页'}
+              Switch to {view === 'list' ? 'Log' : 'Data'}
             </button>
             <form onSubmit={handleSearch} className="hidden sm:flex items-center">
               <input
@@ -115,40 +120,39 @@ export default function Admin() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="border rounded p-2 w-40 mr-2"
-                placeholder="搜索"
+                placeholder="Search"
               />
               <button type="submit" className="text-white px-4 py-2 transition ease-in-out delay-150 bg-blue-500 hover:scale-110 hover:bg-indigo-500 duration-300 rounded">
-                搜索
+                Search
               </button>
             </form>
           </div>
-          <Link href="/"  className="hidden sm:flex"> <button className="px-4 py-2 mx-2 w-28  sm:w-28 md:w-20 lg:w-16 xl:w-16  2xl:w-20 bg-blue-500 text-white rounded ">主页</button></Link>
-          <button onClick={() => signOut({ callbackUrl: "/" })} className="px-4 py-2 mx-2 w-28  sm:w-28 md:w-20 lg:w-16 xl:w-16  2xl:w-20 bg-blue-500 text-white rounded ">登出</button>
+          <Link href="/"  className="hidden sm:flex"> <button className="px-4 py-2 mx-2 w-28  sm:w-28 md:w-20 lg:w-16 xl:w-16  2xl:w-20 bg-blue-500 text-white rounded ">Home</button></Link>
+          <button onClick={() => signOut({ callbackUrl: "/" })} className="px-4 py-2 mx-2 w-28  sm:w-28 md:w-20 lg:w-16 xl:w-16  2xl:w-20 bg-blue-500 text-white rounded ">Log Out</button>
         </header>
 
         <main className="my-[60px] w-9/10  sm:w-9/10 md:w-9/10 lg:w-9/10 xl:w-3/5 2xl:w-full">
-
-          <Table data={listData} />
-
+          <Table data={listData} role={role} />
         </main>
+
         <div className="fixed inset-x-0 bottom-0 h-[50px]  w-full  flex  z-50 justify-center items-center bg-white ">
           <div className="pagination mt-5 mb-5 flex justify-center items-center">
             <button className=' text-xs sm:text-sm transition ease-in-out delay-150 bg-blue-500  hover:scale-110 hover:bg-indigo-500 duration-300p-2 p-2 rounded mr-5' onClick={handlePrevPage} disabled={currentPage === 1}>
-              上一页
+              Prev
             </button>
-            <span className="text-xs sm:text-sm">第 {`${currentPage}/${searchTotal}`} 页</span>
+            <span className="text-xs sm:text-sm">Page {`${currentPage}/${searchTotal}`}</span>
             <button className='text-xs sm:text-sm transition ease-in-out delay-150 bg-blue-500  hover:scale-110 hover:bg-indigo-500 duration-300 p-2 rounded ml-5' onClick={handleNextPage}>
-              下一页</button>
+              Next</button>
             <div className="ml-5 flex items-center">
               <input
                 type="number"
                 value={inputPage}
                 onChange={(e) => setInputPage(e.target.value)}
                 className="border rounded p-2 w-20"
-                placeholder="页码"
+                placeholder="Page"
               />
               <button className='text-xs sm:text-sm transition ease-in-out delay-150 bg-blue-500 hover:scale-110 hover:bg-indigo-500 duration-300 p-2 rounded ml-2' onClick={handleJumpPage}>
-                跳转
+                Go
               </button>
             </div>
           </div>
@@ -156,6 +160,5 @@ export default function Admin() {
         <ToastContainer />
       </div>
     </>
-
   )
 }

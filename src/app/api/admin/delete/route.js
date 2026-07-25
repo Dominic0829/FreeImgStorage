@@ -1,5 +1,5 @@
-
 import { getRequestContext } from '@cloudflare/next-on-pages';
+import { auth } from '@/auth';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -10,12 +10,21 @@ const corsHeaders = {
 
 export const runtime = 'edge';
 
-
-
-
-
-
 export async function DELETE(request) {
+  // 二次驗證: 不依賴 middleware,直接在 API 內確認角色
+  // 目的: 防止繞過前端或未來 middleware 改動造成漏洞,直接打這支 API 刪檔
+  const session = await auth();
+  if (session?.user?.role !== 'admin') {
+    return Response.json({
+      "code": 403,
+      "success": false,
+      "message": "Insufficient permission: cannot delete files",
+    }, {
+      status: 403,
+      headers: corsHeaders,
+    })
+  }
+
   let { name } = await request.json()
   const { env, cf, ctx } = getRequestContext();
   try {

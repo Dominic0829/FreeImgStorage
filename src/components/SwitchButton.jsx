@@ -16,10 +16,10 @@ const updateRating  = async (initName, rating) => {
     });
     const res_data = await res.json();
     if (res_data.success) {
-      toast.success('操作成功!');
-    } else {
-      toast.error('操作失败!');
-    }
+  toast.success('Updated successfully!');
+} else {
+  toast.error('Update failed!');
+}
   } catch (error) {
     toast.error(error.message);
   }

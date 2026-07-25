@@ -534,21 +534,20 @@ export default function Home() {
       );
     }
     switch (Loginuser) {
-      case 'user':
-        return <LoginButton onClick={handleSignOut}>{t.logout}</LoginButton>;
-      case 'admin':
-        return (
-          <Link href="/admin">
-            <LoginButton>{t.manage}</LoginButton>
-          </Link>
-        );
-      default:
-        return (
-          <Link href="/login">
-            <LoginButton>{t.login}</LoginButton>
-          </Link>
-        );
-    }
+  case 'user':
+  case 'admin':
+    return (
+      <Link href="/admin">
+        <LoginButton>{t.manage}</LoginButton>
+      </Link>
+    );
+  default:
+    return (
+      <Link href="/login">
+        <LoginButton>{t.login}</LoginButton>
+      </Link>
+    );
+}
   };
 
 

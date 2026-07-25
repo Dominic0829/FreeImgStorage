@@ -13,10 +13,7 @@ const enableAuthapi = process.env.ENABLE_AUTH_API === 'true';
 export default auth(async (req) => {
     const { nextUrl } = req;
 
-    // console.log(req?.auth?.user?.role);
     const role = req?.auth?.user?.role;
-
-
 
     const isAuthenticated = !!req.auth;
     const isAPI_ADMIN = nextUrl.pathname.startsWith(API_ADMIN);
@@ -35,7 +32,6 @@ export default auth(async (req) => {
             return Response.redirect(new URL(LOGIN, nextUrl));
         }
         else if (isAuthAPI) {
-
             if (enableAuthapi) {
                 return Response.json(
                     { status: "fail", message: "You are not logged in by user !", success: false },
@@ -46,10 +42,8 @@ export default auth(async (req) => {
                 return
             }
         }
-
         else {
             return
-
         }
     }
 
@@ -58,15 +52,22 @@ export default auth(async (req) => {
     }
 
     if (role === 'user') {
-        if (isAPI_ADMIN || isADMIN_PAGE) {
-            return Response.redirect(new URL(LOGIN, nextUrl));
+        // user 可進入後台頁面與所有 /api/admin/* API
+        // 唯獨刪除功能不放行,擋在 middleware 這層,API route 內部也會再驗證一次
+        const isDeleteAPI = nextUrl.pathname.startsWith('/api/admin/delete');
 
+        if (isDeleteAPI) {
+            return Response.json(
+                { status: "fail", message: "Insufficient permission: cannot delete files", success: false },
+                { status: 403 },
+            );
         }
+
+        return;
     }
 
 })
 
-// 使用静态 matcher 配置
 export const config = {
     matcher: [
         "/admin/:path*",
